@@ -31,7 +31,7 @@ jobs:
           docker build -t codefind:ci .
           docker run -d --name codefind-test -p 127.0.0.1:8000:8000 codefind:ci
           trap 'docker logs codefind-test; docker rm -f codefind-test' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/api/health
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 4 -fsS http://127.0.0.1:8000/api/health
           curl -fsS http://127.0.0.1:8000/ | grep -F 'Search the codebase'
           curl -fsS http://127.0.0.1:8000/api/search -H 'Content-Type: application/json' \
             -d '{"question":"dispatch_hook"}' | python -c 'import json,sys; assert json.load(sys.stdin)["results"][0]["id"] == "hooks.py:22"'
