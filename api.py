@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from snapshot import ROOT, find, read_lines, snapshot
+from snapshot import ROOT, definition, find, read_lines, revision, snapshot
 
 log = logging.getLogger("uvicorn.error")
 
@@ -50,7 +50,7 @@ async def record_request(request: Request, call_next):
 @app.get("/api/health")
 async def health():
     _, files, symbols = snapshot()
-    return {"status": "ok", "files": len(files), "definitions": len(symbols)}
+    return {"status": "ok", "commit": revision().commit, "files": len(files), "definitions": len(symbols)}
 
 
 @app.post("/api/search")
@@ -68,7 +68,9 @@ async def search_code(body: SearchRequest, request: Request):
 @app.get("/api/symbols/{symbol_id}")
 async def get_symbol(symbol_id: str):
     try:
-        return {"lines": read_lines(symbol_id)}
+        path, first, last, _ = definition(symbol_id)
+        return {"lines": read_lines(symbol_id), "commit": revision().commit,
+                "url": revision().url(path, first, last)}
     except ValueError as error:
         raise HTTPException(404, "Unknown definition") from error
 

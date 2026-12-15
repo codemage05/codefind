@@ -7,3 +7,5 @@
 !requirements-web.txt
 !web/
 !web/**
+!upstream/
+!upstream/**

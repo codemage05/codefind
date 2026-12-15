@@ -6,18 +6,21 @@ from collections import defaultdict
 from pathlib import Path
 
 from codefind import STOP
-from snapshot import ROOT, snapshot
+from snapshot import ROOT, REQUESTS, revision, snapshot
 
 
 def export_index():
     db, files, _ = snapshot()
+    if revision() != REQUESTS:
+        raise ValueError("Export is restricted to the verified Requests snapshot")
     db.execute("CREATE VIRTUAL TABLE IF NOT EXISTS vocab USING fts5vocab(symbols, instance)")
     docs = []
     positions = {}
     rows = db.execute("SELECT rowid, path, first, last, name, kind FROM symbols ORDER BY path, first, name")
     for rowid, path, first, last, name, kind in rows:
         positions[rowid] = len(docs)
-        docs.append(dict(id=f"{path}:{first}", path=path, start=first, end=last, name=name, kind=kind))
+        docs.append(dict(id=f"{path}:{first}", path=path, start=first, end=last, name=name, kind=kind,
+                         commit=REQUESTS.commit, url=REQUESTS.url(path, first, last)))
     lengths = [0] * len(docs)
     postings = defaultdict(list)
     for term, rowid, frequency, count in db.execute("""

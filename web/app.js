@@ -110,12 +110,16 @@ async function select(hit, button) {
   for (const item of results.children) item.setAttribute("aria-pressed", item === button);
   get("file").textContent = hit.path;
   get("range").textContent = `L${hit.start}–${hit.end}`;
+  get("upstream").hidden = true;
   get("lines").textContent = "Loading…";
   get("lineCount").textContent = "";
   get("copy").disabled = get("cite").disabled = true;
   try {
     const {lines} = await readSymbol(hit.id);
     if (request !== latestRequest) return;
+    get("upstream").href = hit.url;
+    get("upstream").textContent = "GitHub ↗ " + hit.commit.slice(0, 7);
+    get("upstream").hidden = false;
     copyText = lines.join("\n");
     renderSource(lines, hit.start);
     get("lineCount").textContent = lines.length + (lines.length === 1 ? " line" : " lines");
@@ -174,7 +178,7 @@ async function copy(text, label) {
   noticeTimer = setTimeout(() => get("notice").textContent = "", 2000);
 }
 get("copy").onclick = () => copy(copyText, "Code");
-get("cite").onclick = () => copy(`Requests 2.32.3 · ${selection.name} [${selection.path}:${selection.start}-${selection.end}]`, "Citation");
+get("cite").onclick = () => copy(`[${selection.name} | ${selection.path}:${selection.start}-${selection.end} @ ${selection.commit.slice(0,12)}](${selection.url})`, "Citation");
 get("guide").onclick = () => get("guideTitle").closest("dialog").showModal();
 get("close").onclick = () => document.querySelector("dialog").close();
 function expand(on) {

@@ -5,6 +5,7 @@ import unittest
 from fastapi.testclient import TestClient
 
 from api import app
+from release_eval import upstream_labels
 from benchmark import ROOT, grade, verify_inputs
 
 
@@ -51,8 +52,8 @@ class ApiTests(unittest.TestCase):
             baseline = {r["id"]: r["status"] for r in csv.DictReader(report)}
         self.assertEqual(sum(status == "complete" for status in baseline.values()), 22)
         scores = {"miss": 0, "partial": 1, "complete": 2}
-        for line in (ROOT / "dev.jsonl").read_text().splitlines():
-            row = json.loads(line)
+        cases = [json.loads(line) for line in (ROOT / "dev.jsonl").read_text().splitlines()]
+        for row in upstream_labels(cases):
             with self.subTest(question=row["id"]):
                 hits = self.search(row["question"])
                 self.assertLessEqual(len(hits), 5)
