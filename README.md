@@ -1,6 +1,6 @@
 # CodeFind
 
-Find Python definitions with file and line references. This project compares keyword search, dense vectors and reciprocal rank fusion on a fixed snapshot of Requests 2.32.3. It currently returns code locations. Answer generation and MCP integration are planned.
+Find Python definitions with file and line references. This project compares keyword search, dense vectors and reciprocal rank fusion on a fixed snapshot of Requests 2.32.3. The read-only MCP server provides source evidence to a connected AI assistant and checks the line ranges in its proposed answer.
 
 ## Reproduce the comparison
 
@@ -37,10 +37,37 @@ BM25 remains the default. D16 needs an intermediate call that forwards keyword a
     python -m pip install -r requirements-neural.txt
     python compare.py --backend neural
 
-The first run downloads all-MiniLM-L6-v2. The model runs on CPU and may truncate long definitions. This uses a separate output file, development-neural.csv. Record the model revision and installed packages alongside any published results. No MiniLM scores are claimed here.
+The first run downloads all-MiniLM-L6-v2. The model runs on CPU and may truncate long definitions. This uses a separate output file, development-neural.csv. Record the model revision and installed packages alongside any published results. The development results below come from the CPU run with sentence-transformers 5.7.0 and torch 2.15.0. The model revision was not recorded.
 
 ## Private data and Git
 
 Keep the downloaded full ZIP private. Initialize Git inside the extracted folder. The ignore rules exclude heldout.zip, peers.jsonl, peer reports and the virtual environment. Keep reserved data outside any public repo, including issue attachments. The checksum file allows a checkout without heldout.zip. If supplied, it must match. Tests validate reserved structure locally without scoring it. Freeze the final configuration before evaluating reserved cases.
 
 Before pushing, check git status and git ls-files. Use a new private GitHub repo first. Publish after reviewing files and documentation.
+
+| Method | Exact | Behavior | Cross-file | Complete | Median retrieval |
+|---|---:|---:|---:|---:|---:|
+| BM25 | 6/6 | 9/9 | 7/9 | 22/24 | 0.19 ms |
+| MiniLM | 5/6 | 5/9 | 3/9 | 13/24 | 5.22 ms |
+| BM25 + MiniLM | 6/6 | 7/9 | 6/9 | 19/24 | 5.60 ms |
+
+The neural hybrid lost D08, D14 and D19 relative to BM25. It also missed both D18 definitions. All three methods recovered partial evidence on each of two separate peer questions. These results motivate follow-up symbol searches. Follow-up retrieval must be evaluated separately from single-query top-five scores.
+
+## Week 4 • CodeFind MCP server
+
+Run the following from the project root with the existing virtual environment active.
+
+    python -m pip install -r requirements-mcp.txt
+    python -m unittest -v
+    realpath .venv/bin/python --no-symlinks
+    realpath codefind_mcp.py
+
+For a local stdio MCP server in your editor, name it codefind. Use the first printed absolute path as the command and the second as its only argument. The Python path must point inside the virtual environment. For VS Code Copilot use Chat: Open Customizations, then MCP Servers and Add Server. Other clients may have a different setup screen. Restart the server if you change the snapshot.
+
+The server indexes only the bundled Requests snapshot. It never indexes the evaluation files or your personal workspace. The editor's connected language model writes the answer. CodeFind has no separate model API key. The server checks definition IDs and line bounds. The model or a reviewer must verify that the cited code supports each claim.
+
+Try the explain_code prompt if your client supports MCP prompts. Otherwise paste this into agent chat.
+
+> Use CodeFind only. Call search_code for raise_for_status, then read_symbol. Which status codes trigger HTTPError? Call check_answer with a list of claims containing text, symbol_id, start and end. If the source is insufficient, pass an empty list. Return the rendered answer.
+
+Expected evidence is models.py lines 1013–1024. Check that your editor actually invoked the tools. For cross-file testing ask how a response callback can replace the response. Look for sessions.py line 710 and hooks.py lines 25–33. For an abstention test ask for yesterday's production latency. Record whether the model declines without guessing. The protocol test uses a scripted client, so these three model checks remain separate.
