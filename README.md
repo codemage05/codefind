@@ -71,3 +71,17 @@ Try the explain_code prompt if your client supports MCP prompts. Otherwise paste
 > Use CodeFind only. Call search_code for raise_for_status, then read_symbol. Which status codes trigger HTTPError? Call check_answer with a list of claims containing text, symbol_id, start and end. If the source is insufficient, pass an empty list. Return the rendered answer.
 
 Expected evidence is models.py lines 1013–1024. Check that your editor actually invoked the tools. For cross-file testing ask how a response callback can replace the response. Look for sessions.py line 710 and hooks.py lines 25–33. For an abstention test ask for yesterday's production latency. Record whether the model declines without guessing. The protocol test uses a scripted client, so these three model checks remain separate.
+
+### Week 4 manual checks in Codex
+
+The local VS Code session discovered all three tools. The two factual answers matched the bundled Requests source. The latency question received the expected insufficient-evidence response.
+
+| Case | Observed result |
+|---|---|
+| HTTP errors | Response.raise_for_status raises HTTPError for 400–599 (models.py lines 1013–1024). |
+| Response callbacks (D18) | The answer cited Session.send (sessions.py lines 702–723) and dispatch_hook (hooks.py lines 29–33). A callback returning None preserves the current response. |
+| Median latency of the last ten requests | The assistant declined to infer runtime data from source. |
+
+These are three development examples. The pasted answers establish correctness of the outputs. They do not establish the exact sequence of tool calls. The scripted D18 test separately exercises one reproducible route from Session.send to dispatch_hook over stdio. The single-search BM25 score stays at 22/24. Run the regression with the MCP dependencies installed.
+
+    python -m unittest -v test_mcp.CodeFindProtocolTests.test_d18_follow_up_finds_callback_dispatcher

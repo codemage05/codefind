@@ -36,3 +36,37 @@ class CodeFindProtocolTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(unknown.isError)
             empty = await client.call_tool("check_answer", {"claims": []})
             self.assertIn("Insufficient evidence", empty.content[0].text)
+
+    async def test_d18_follow_up_finds_callback_dispatcher(self):
+        """Replay a two-search route to both required D18 definitions."""
+        path = Path(__file__).with_name("codefind_mcp.py").resolve()
+        params = StdioServerParameters(command=sys.executable, args=[str(path)])
+        async with stdio_client(params) as streams, ClientSession(*streams) as client:
+            await client.initialize()
+
+            async def find_and_read(question, name):
+                results = await client.call_tool("search_code", {"question": question})
+                self.assertFalse(results.isError, results.content)
+                hits = {hit["name"]: hit["id"] for hit in results.structuredContent["result"]}
+                self.assertIn(name, hits)
+                source = await client.call_tool("read_symbol", {"symbol_id": hits[name]})
+                self.assertFalse(source.isError, source.content)
+                return hits[name], source.content[0].text
+
+            question = "Where does a session run response callbacks and how can a callback replace the response?"
+            session_id, session = await find_and_read(question, "Session.send")
+            self.assertIn('r = dispatch_hook("response", hooks, r, **kwargs)', session)
+
+            hook_id, hook = await find_and_read("dispatch_hook", "dispatch_hook")
+            self.assertIn("if _hook_data is not None:", hook)
+            self.assertIn("hook_data = _hook_data", hook)
+            claims = [
+                dict(symbol_id=session_id, start=710, end=710,
+                     text="Session.send assigns the result of the response hooks to r."),
+                dict(symbol_id=hook_id, start=29, end=33,
+                     text="A non-None callback result replaces the current response."),
+            ]
+            reply = await client.call_tool("check_answer", {"claims": claims})
+            self.assertFalse(reply.isError, reply.content)
+            self.assertIn("sessions.py:710-710", reply.content[0].text)
+            self.assertIn("hooks.py:29-33", reply.content[0].text)
