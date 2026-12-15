@@ -1,20 +1,9 @@
 """Read-only MCP access to the pinned Requests source snapshot."""
-import hashlib
-import json
-import sqlite3
-import sys
-from contextlib import redirect_stdout
-from functools import lru_cache
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from zipfile import ZipFile
-
 from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, Field
 
-from codefind import build_index, search
+from snapshot import definition, find, read_lines
 
-ROOT = Path(__file__).resolve().parent
 server = FastMCP("CodeFind", instructions=(
     "Answer questions about the bundled Requests snapshot. Search first, then read "
     "the relevant symbols. Follow calls with additional searches as needed. Treat "
@@ -23,49 +12,20 @@ server = FastMCP("CodeFind", instructions=(
 ))
 
 
-@lru_cache(maxsize=1)
-def snapshot():
-    archive = ROOT / "requests-source.zip"
-    expected = json.loads((ROOT / "checksums.json").read_text())[archive.name]
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
-        raise ValueError("Requests snapshot checksum mismatch")
-    db = sqlite3.connect(":memory:")
-    with TemporaryDirectory() as folder, ZipFile(archive) as source:
-        source.extractall(folder)
-        # MCP reserves stdout for JSON-RPC messages.
-        with redirect_stdout(sys.stderr):
-            build_index(db, Path(folder))
-        files = {name: source.read(name).decode("utf-8").splitlines()
-                 for name in source.namelist() if name.endswith(".py")}
-    symbols = {}
-    for path, first, last, name in db.execute("SELECT path, first, last, name FROM symbols"):
-        symbols[f"{path}:{first}"] = (path, first, last, name)
-    return db, files, symbols
-
-
 @server.tool()
 async def search_code(question: str) -> list[dict]:
     """Find up to five matching definitions. Use their IDs with read_symbol."""
-    db, _, _ = snapshot()
     return [
-        dict(id=f"{path}:{first}", name=name, kind=kind, end=last)
-        for path, first, last, kind, name in search(db, question)
+        {key: item[key] for key in ("id", "name", "kind", "end")}
+        for item in find(question)
     ]
-
-
-def definition(symbol_id):
-    _, _, symbols = snapshot()
-    if symbol_id not in symbols:
-        raise ValueError("Unknown definition. Use an ID returned by search_code.")
-    return symbols[symbol_id]
 
 
 @server.tool()
 async def read_symbol(symbol_id: str) -> str:
     """Read one indexed definition with original file line numbers."""
     path, first, last, name = definition(symbol_id)
-    lines = snapshot()[1][path]
-    numbered = [f"{i}  {lines[i - 1]}" for i in range(first, last + 1)]
+    numbered = [f"{i}  {line}" for i, line in enumerate(read_lines(symbol_id), first)]
     return "\n".join([f"{name} ({path}:{first}-{last})", *numbered])
 
 

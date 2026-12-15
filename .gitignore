@@ -7,3 +7,4 @@ classmates*
 peer-*
 source/
 .env*
+dist/

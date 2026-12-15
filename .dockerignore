@@ -1,0 +1,9 @@
+*
+!api.py
+!snapshot.py
+!codefind.py
+!checksums.json
+!requests-source.zip
+!requirements-web.txt
+!web/
+!web/**

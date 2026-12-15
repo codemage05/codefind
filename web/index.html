@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1015">
+  <title>CodeFind · Requests source explorer</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+<header><div class="bar">
+  <a class="brand" href="/" aria-label="CodeFind home"><span data-icon="logo"></span>CodeFind</a>
+  <span class="divider"></span>
+  <div class="project"><span data-icon="repo"></span><span>psf <span class="slash">/</span> <b>requests</b></span><span class="version">v2.32.3</span></div>
+  <div class="spacer"></div>
+  <button id="guide" aria-label="Search guide"><span data-icon="book"></span><span class="desktop">Search guide</span></button>
+  <button class="icon-button" id="theme" aria-label="Switch theme" title="Switch theme"><span data-icon="sun"></span></button>
+</div></header>
+<main>
+  <section class="hero">
+    <canvas aria-hidden="true"></canvas>
+    <h1>Search the codebase<span>.</span></h1>
+    <form role="search">
+      <span data-icon="search"></span>
+      <input id="query" type="text" aria-label="Search Requests source" maxlength="300" autocomplete="off" spellcheck="false" required placeholder="Search for a symbol or describe a behavior">
+      <button type="button" id="clear" aria-label="Clear search" title="Clear search"><span data-icon="x"></span></button>
+      <button type="submit" class="submit">Search<span data-icon="enter"></span></button>
+    </form>
+    <div class="examples"><span>Try</span>
+      <button>raise_for_status</button><button>redirects</button><button>merge headers</button>
+    </div>
+  </section>
+  <section id="workspace" aria-label="Source explorer">
+    <aside>
+      <div class="panel-bar"><h2>Results</h2><span class="count" id="count"></span><div class="spacer"></div><span class="timing"><span data-icon="clock"></span><span id="time"></span></span></div>
+      <div id="results"></div>
+    </aside>
+    <article id="viewer" aria-label="Source code">
+      <div class="panel-bar">
+        <span data-icon="python"></span><b id="file"></b><span class="range" id="range"></span>
+        <div class="spacer"></div>
+        <button id="copy" aria-label="Copy code" title="Copy code"><span data-icon="copy"></span><span class="desktop">Copy</span></button>
+        <button id="expand" class="icon-button" aria-label="Expand code" title="Expand code"><span data-icon="expand"></span></button>
+      </div>
+      <div id="lines" tabindex="0" aria-label="Numbered source lines"></div>
+      <div class="bottom"><span id="lineCount"></span><div class="spacer"></div><button id="cite"><span data-icon="link"></span>Copy citation</button></div>
+    </article>
+    <div id="message" hidden></div>
+  </section>
+  <footer><span data-icon="database"></span> 284 definitions <span>·</span> 18 files <div class="spacer"></div> BM25 ranking</footer>
+</main>
+<dialog aria-labelledby="guideTitle">
+  <div class="panel-bar"><h2 id="guideTitle">Search guide</h2><div class="spacer"></div><button aria-label="Close guide" id="close"><span data-icon="x"></span></button></div>
+  <div class="guide-copy">
+    <p>Explore Python Requests 2.32.3. Search a function name like <code>dispatch_hook</code> or describe a behavior like <code>merge headers</code>.</p>
+    <p>BM25 ranks up to five definitions by keyword matches. Names have five times the weight of source text. For a cross-file question, search the helper called in the first result.</p>
+    <p>Select a result to read its source. Copy citation includes the version, file and inclusive line range. Press <kbd>/</kbd> to focus search and <kbd>Esc</kbd> to exit expanded code.</p>
+    <p>Scope includes functions, classes and methods in this snapshot. Runtime data and standalone constants are outside the index.</p>
+    <a href="/license.txt" target="_blank" rel="noopener">Requests license and attribution</a>
+  </div>
+</dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>

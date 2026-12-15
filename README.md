@@ -1,6 +1,40 @@
 # CodeFind
 
-Find Python definitions with file and line references. This project compares keyword search, dense vectors and reciprocal rank fusion on a fixed snapshot of Requests 2.32.3. The read-only MCP server provides source evidence to a connected AI assistant and checks the line ranges in its proposed answer.
+Explore 284 definitions in 18 files from Requests 2.32.3. Run a local web app, use the JSON API, or connect the same indexed source to an MCP client. The web app returns ranked definitions and line references. The editor's language model handles conversational answers.
+
+## Start the web app
+
+Use Python 3.12 with SQLite FTS5. With your virtual environment active, run
+
+    python -m pip install -r requirements-web.txt
+    python -m uvicorn api:app --host 127.0.0.1 --port 8000 --no-access-log
+
+Open [CodeFind](http://127.0.0.1:8000) or the [interactive API docs](http://127.0.0.1:8000/docs). Try the D18 example. Search for “Where does a session run response callbacks and how can a callback replace the response?” Select Session.send, find line 710, then search for dispatch_hook. Lines 29–33 of hooks.py explain when a callback replaces the response.
+
+    curl http://127.0.0.1:8000/api/health
+    curl -X POST http://127.0.0.1:8000/api/search -H 'Content-Type: application/json' -d '{"question":"dispatch_hook"}'
+    curl http://127.0.0.1:8000/api/symbols/hooks.py:22
+
+The API and MCP server each build an in-memory FTS5 index once per serving thread using snapshot.py. The loader checks the bundled ZIP against checksums.json. Every symbol ID maps to an indexed definition. The search endpoint accepts up to 300 characters and returns at most five hits. Invalid search text returns 422, unknown IDs return 404 and no matches return an empty list. API logs contain route patterns, response codes and durations plus search time and hit count when available. The interface keeps the current search in the browser URL.
+
+## Docker
+
+    docker build -t codefind:local .
+    docker run --rm -p 127.0.0.1:8000:8000 codefind:local
+
+The image runs as a non-root user and honors PORT (default 8000). Health checks use /api/health. The runtime needs a writable temporary directory during indexing. The web image includes the Requests archive and its license, with no peer data, reserved benchmark or model weights.
+
+## Evaluation and delivery
+
+    python -m pip install -r requirements.txt -r requirements-web.txt -r requirements-mcp.txt httpx
+    python -m unittest -v
+    python check_demo.py
+
+The API regression test checks the 30 development questions against the recorded baseline, including partial evidence on D16 and D18. The six unanswerable questions are unscored for retrieval. A loss on a previously complete case fails the test even if another case improves. Keep dev-results.csv as the original reference when changing retrieval.
+
+The browser demo uses the same UI with a local search adapter. The export reads weighted term frequencies from SQLite and ships the source, license and index to the browser. This is suitable for the bundled open source snapshot. The browser has its own tokenizer, so unusual Unicode can differ. The Node.js 20+ parity check compares every hit and its order for all 30 development questions plus five additional queries. To preview dist locally after checking, run python -m http.server 8080 --directory dist --bind 127.0.0.1.
+
+GitHub Actions runs tests, checks ranking parity and verifies the Docker build, homepage, health route and a real search. Successful pushes produce a seven-day artifact with the static demo and compressed image. After extracting the artifact, run docker load -i codefind-image.tar.gz and start codefind:ci using the same port mapping. Deployments of the static demo are separate from the Docker API.
 
 ## Reproduce the comparison
 
@@ -9,7 +43,6 @@ Use Python 3.11 or 3.12 with SQLite FTS5. From the project folder on Linux run
     python3 -m venv .venv
     source .venv/bin/activate
     python -m pip install -r requirements.txt
-    python -m unittest -v
     python compare.py
     python compare.py --query "Where is the timeout accepted and where is it passed onward?"
 
@@ -58,7 +91,7 @@ The neural hybrid lost D08, D14 and D19 relative to BM25. It also missed both D1
 Run the following from the project root with the existing virtual environment active.
 
     python -m pip install -r requirements-mcp.txt
-    python -m unittest -v
+    python -m unittest test_mcp -v
     realpath .venv/bin/python --no-symlinks
     realpath codefind_mcp.py
 
