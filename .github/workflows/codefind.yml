@@ -1,0 +1,48 @@
+name: CodeFind
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install test dependencies
+        run: python -m pip install -r requirements.txt -r requirements-web.txt -r requirements-mcp.txt httpx
+      - name: Check CLI, benchmark, API and MCP
+        run: python -m unittest -v
+      - name: Check browser rankings against SQLite
+        run: python check_demo.py
+      - name: Build and exercise the web container
+        run: |
+          docker build -t codefind:ci .
+          docker run -d --name codefind-test -p 127.0.0.1:8000:8000 codefind:ci
+          trap 'docker logs codefind-test; docker rm -f codefind-test' EXIT
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 4 -fsS http://127.0.0.1:8000/api/health
+          curl -fsS http://127.0.0.1:8000/ | grep -F 'Search the codebase'
+          curl -fsS http://127.0.0.1:8000/api/search -H 'Content-Type: application/json' \
+            -d '{"question":"dispatch_hook"}' | python -c 'import json,sys; assert json.load(sys.stdin)["results"][0]["id"] == "hooks.py:22"'
+      - name: Package tested image
+        if: github.event_name == 'push'
+        run: docker save codefind:ci | gzip > codefind-image.tar.gz
+      - uses: actions/upload-artifact@v6
+        if: github.event_name == 'push'
+        with:
+          name: codefind-${{ github.sha }}
+          path: |
+            codefind-image.tar.gz
+            dist/
+          retention-days: 7
