@@ -137,3 +137,12 @@ code,kbd { color:var(--text); font: .9rem var(--mono) }
   #copy { padding:3px }
   footer { font-size:.77rem }
 }
+
+#upstream { font-size: .875rem; text-decoration: none; margin-right: 8px }
+#upstream:hover, #upstream:focus-visible { text-decoration: underline }
+@media(max-width:460px) {
+  #lineCount { display:none }
+  .bottom { padding:0 10px; justify-content:space-between }
+  .bottom .spacer { display:none }
+  #upstream { margin-right:0 }
+}
