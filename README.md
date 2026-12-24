@@ -11,6 +11,10 @@ Search Python source by name or behavior, inspect the exact lines and follow cal
 
 ## Results
 
+**Why BM25?** On the 24 answerable development questions, BM25 returned every required definition in the first five results for 22 questions. Combining BM25 with MiniLM covered 19, and MiniLM alone covered 13. I kept the simpler keyword search for the release. [Compare the methods](EVALUATION.md#choosing-the-retriever).
+
+[Try three public examples](EXAMPLES.md) or rerun the [development questions](dev.jsonl) with `python compare.py` after setup. The held-out archive is private. The [release CSV](release-results.csv) lists outcomes by question ID, so a public checkout can reproduce the development evaluation only.
+
 The frozen BM25 retriever found **all required definitions in the top five for 12 of 16 answerable held-out questions (75%)**. Two had partial evidence and two missed. Four further questions required external information. These scores measure single-query retrieval on one package. The development score was 22/24. The v1.1 replay on verified upstream source preserved all per-question outcomes. See the [revision audit](EVALUATION.md#v11-revision-audit) for the source correction and checks on other repositories.
 
 | Held-out task | Complete | Partial | Missed |
@@ -83,7 +87,7 @@ For a quick test, point `--repo` at this checkout and ask Codex
 
 For GitHub origins, publish the selected commit to that remote before sharing links. Remote reachability and reader permissions are not checked. Other repositories get a full SHA and local path. Use `git show <sha>:<path>` in the checkout to inspect the cited version.
 
-The browser stays scoped to public Requests. Choose **GitHub** to open the displayed range, or **Copy citation** to get a Markdown link. A [short user trial](USER_TRIAL.md) is available for new contributors.
+The browser stays scoped to public Requests. Choose **GitHub** to open the displayed range, or **Copy citation** to get a Markdown link. The [contributor trial instructions](USER_TRIAL.md) describe two tasks for new users.
 
 ## Verify and reproduce
 
